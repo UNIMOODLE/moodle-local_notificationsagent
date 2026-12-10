@@ -797,6 +797,7 @@ final class notificationsagent_rule_test extends \advanced_testcase {
      * @covers \local_notificationsagent\helper\helper::count_category_courses
      */
     public function test_count_category_courses(): void {
+        $this->setAdminUser();
         $category = \core_course_category::get(self::$course->category);
         $cat = helper::count_category_courses($category);
         $this->assertEquals(1, $cat);

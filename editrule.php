@@ -134,6 +134,11 @@ $PAGE->requires->js_call_amd(
 );
 $PAGE->requires->js_call_amd(
     'local_notificationsagent/notification_tabs',
+    'init',
+    [editrule_form::FORM_NEW_ACTION_BUTTON, editrule_form::FORM_NEW_ACTION_SELECT]
+);
+$PAGE->requires->js_call_amd(
+    'local_notificationsagent/notification_tabs',
     'initRemove',
     [editrule_form::FORM_REMOVE_CONDITION_SPAN, editrule_form::FORM_REMOVE_CONDITION_BUTTON]
 );

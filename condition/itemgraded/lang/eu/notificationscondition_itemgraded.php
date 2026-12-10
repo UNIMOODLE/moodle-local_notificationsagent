@@ -35,10 +35,11 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['conditiontext'] = 'Erabiltzaileak [OOOP] [GGGG] balorazioa lortu du [AAAA] jardueran.';
-$string['editrule_condition_activity'] = 'Jarduera {$a->typeelement}:';
+$string['conditiontext'] = 'Erabiltzaileak [OOOP] [GGGG] balorazioa lortu du [AAAA] kalifikazio-elementuan.';
+$string['editrule_condition_activity'] = 'Kalifikazio-elementua {$a->typeelement}:';
 $string['editrule_condition_grade'] = 'Titulazioa {$a->typeelement}:';
 $string['modname'] = 'itemgraded';
+$string['validation_gradeitem'] = 'Hautatutako kalifikazio-elementua ez dago erabilgarri ikastaro honetan.';
 $string['pluginname'] = 'Balorazio-elementu batean puntuazioa lortzearekin lotutako baldintza.';
 $string['privacy:metadata'] = 'itemgraded pluginak ez du datu pertsonalik gordetzen.';
 $string['subtype'] = 'itemgraded';

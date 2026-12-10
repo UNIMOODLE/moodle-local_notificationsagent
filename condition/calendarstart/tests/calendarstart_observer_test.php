@@ -92,6 +92,7 @@ final class calendarstart_observer_test extends \advanced_testcase {
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        notificationsagent::reset_student_role_ids_cache();
         $rule = new rule();
         self::$rule = $rule;
         self::$course = self::getDataGenerator()->create_course(
@@ -201,6 +202,60 @@ final class calendarstart_observer_test extends \advanced_testcase {
                 [86400, 0, 2],
                 [86400 * 3, 0, 2],
         ];
+    }
+
+    /**
+     * @covers \notificationscondition_calendarstart_observer::role_assigned
+     */
+    public function test_role_assigned_schedules_after_calendar_offset(): void {
+        global $DB, $USER;
+
+        $offset = 3600;
+        $afteroffset = self::COURSE_DATESTART + $offset + HOURSECS;
+        $this->mock_clock_with_frozen($afteroffset);
+
+        $this->setAdminUser();
+        $dataform = new \stdClass();
+        $dataform->title = 'Calendar start late enrolment';
+        $dataform->type = rule::RULE_TYPE;
+        $dataform->courseid = self::$course->id;
+        $dataform->timesfired = 1;
+        $dataform->runtime_group = ['runtime_days' => 5, 'runtime_hours' => 0, 'runtime_minutes' => 0];
+        $USER->id = get_admin()->id;
+        $ruleid = self::$rule->create($dataform);
+        self::$rule->set_id($ruleid);
+
+        $conditionid = $DB->insert_record('notificationsagent_condition', (object) [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'type' => 'condition',
+            'pluginname' => calendarstart::NAME,
+            'parameters' => '{"time":"' . $offset . '", "cmid":"' . self::$calendarevent->id . '", "radio":"1"}',
+            'cmid' => self::$calendarevent->id,
+        ]);
+        self::$rule::create_instance($ruleid);
+        notificationsagent::invalidate_conditions_cache();
+
+        $now = notificationsagent::now();
+        $DB->insert_record('notificationsagent_launched', (object) [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'userid' => notificationsagent::GENERIC_USERID,
+            'timesfired' => 1,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+
+        $lateuser = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($lateuser->id, self::$course->id);
+
+        $trigger = $DB->get_record('notificationsagent_triggers', [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'conditionid' => $conditionid,
+            'userid' => $lateuser->id,
+        ]);
+        $this->assertNotFalse($trigger);
     }
 
     /**

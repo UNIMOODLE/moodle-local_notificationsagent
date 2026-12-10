@@ -48,27 +48,27 @@
 
 }}
 
-<div class="d-flex mb-4">
+<div class="d-flex flex-wrap align-items-center mb-4">
     {{#capabilities.import}}
-        <button type="button" class="btn btn-outline-primary importtemplate d-block mr-3" data-courseid={{{ courseid }}} data-toggle="modal" data-target="#importTemplateModal">{{#str}}import, local_notificationsagent{{/str}}</button>
+        <button type="button" class="btn btn-outline-primary text-nowrap flex-shrink-0 importtemplate mr-3" data-courseid={{{ courseid }}} data-toggle="modal" data-target="#importTemplateModal">{{#str}}import, local_notificationsagent{{/str}}</button>
     {{/capabilities.import}}
     {{#capabilities.create}}
         {{^ iscontextsite}}
-            <a href="{{{url.addrule}}}" class="btn btn-outline-primary mr-3">{{#str}}editrule_clonerule, local_notificationsagent{{/str}}</a>
+            <a href="{{{url.addrule}}}" class="btn btn-outline-primary text-nowrap flex-shrink-0 mr-3">{{#str}}editrule_clonerule, local_notificationsagent{{/str}}</a>
         {{/ iscontextsite}}
         {{# iscontextsite}}
-            <a href="{{{url.newrule}}}" class="btn btn-outline-primary mr-3">{{#str}}editrule_newrule, local_notificationsagent{{/str}}</a>
-            <a href="{{{url.addtemplate}}}" class="btn btn-outline-primary mr-3">{{#str}}editrule_newtemplate, local_notificationsagent{{/str}}</a>
+            <a href="{{{url.newrule}}}" class="btn btn-outline-primary text-nowrap flex-shrink-0 mr-3">{{#str}}editrule_newrule, local_notificationsagent{{/str}}</a>
+            <a href="{{{url.addtemplate}}}" class="btn btn-outline-primary text-nowrap flex-shrink-0 mr-3">{{#str}}editrule_newtemplate, local_notificationsagent{{/str}}</a>
         {{/ iscontextsite}}
     {{/capabilities.create}}
     {{#capabilities.report}}
-        <a href="{{{url.reporturl}}}" class="btn btn-outline-primary mr-3">{{#str}}editrule_reports, local_notificationsagent{{/str}}</a>
+        <a href="{{{url.reporturl}}}" class="btn btn-outline-primary text-nowrap flex-shrink-0 mr-3">{{#str}}editrule_reports, local_notificationsagent{{/str}}</a>
     {{/capabilities.report}}
-    <div class="d-flex flex-wrap ml-auto align-items-end">
-        <button type="button" id="applyordergroupbtn" class="btn btn-outline-primary mr-2">
+    <div class="d-flex flex-nowrap align-items-center flex-shrink-0 ml-auto">
+        <button type="button" id="applyordergroupbtn" class="btn btn-outline-primary text-nowrap flex-shrink-0 mr-2">
             {{#str}}editrule_orderby, local_notificationsagent{{/str}}
         </button>
-        <select id="orderrulesid" class="select custom-select">
+        <select id="orderrulesid" class="select custom-select form-select">
             <option value="1">{{#str}}status_active, local_notificationsagent{{/str}}</option>
             <option value="2">{{#str}}status_paused, local_notificationsagent{{/str}}</option>
             <option value="3">{{#str}}status_required, local_notificationsagent{{/str}}</option>
@@ -149,7 +149,7 @@
                 </div>
             </div>
             <div class="card-footer bg-transparent">
-                <div class="card-assignment d-flex justify-content-between align-items-center">
+                <div class="card-assignment d-flex flex-wrap justify-content-between align-items-center">
                     {{#capabilities.resume}}
                         {{#isrule}}
                             {{#validation}}
@@ -195,7 +195,7 @@
                     {{/capabilities.export}}
                     {{#capabilities.assign}}
                         {{# iscontextsite}}
-                            <a data-toggle="modal" data-idtemplate="{{{ id }}}" data-target="#assignTemplateModal" href="#"><i class="fa fa-graduation-cap mr-1"></i>{{#str}}assign, local_notificationsagent{{/str}}</a>
+                            <a class="text-nowrap" data-toggle="modal" data-bs-toggle="modal" data-idtemplate="{{{ id }}}" data-target="#assignTemplateModal" data-bs-target="#assignTemplateModal" href="#"><i class="fa fa-graduation-cap mr-1"></i>{{#str}}assign, local_notificationsagent{{/str}}</a>
                         {{/ iscontextsite}}
                     {{/capabilities.assign}}
                     {{#capabilities.share}}
@@ -259,7 +259,7 @@
                     {{/capabilities.delete}}
                     {{^ iscontextsite}}
                         {{^ isrule}}
-                            <a href="{{{editurl}}}" class="btn btn-outline-primary">{{#str}}editrule_usetemplate, local_notificationsagent{{/str}}</a>
+                            <a href="{{{editurl}}}" class="btn btn-outline-primary text-nowrap flex-shrink-0">{{#str}}editrule_usetemplate, local_notificationsagent{{/str}}</a>
                         {{/ isrule}}
                     {{/ iscontextsite}}
                 </div>
@@ -273,7 +273,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h3 class="modal-title font-weight-bold">{{#str}}assignassign, local_notificationsagent{{/str}}<span></span></h3>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                <button type="button" class="close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -290,7 +290,7 @@
                 {{{ capabilities.force }}}
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-light mb-1 mr-4" data-dismiss="modal">{{#str}}assigncancel, local_notificationsagent{{/str}}</button>
+                <button type="button" class="btn btn-light mb-1 mr-4" data-dismiss="modal" data-bs-dismiss="modal">{{#str}}assigncancel, local_notificationsagent{{/str}}</button>
                 <button type="button" id="saveassignTemplateModal" class="btn btn-primary mb-1">{{#str}}assignsave, local_notificationsagent{{/str}}</button>
             </div>
         </div>

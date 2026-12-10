@@ -42,4 +42,8 @@ $observers = [
                 'eventname' => '\core\event\calendar_event_deleted',
                 'callback' => 'notificationscondition_calendareventto_observer::calendar_event_deleted',
         ],
+        [
+                'eventname' => '\core\event\role_assigned',
+                'callback' => 'notificationscondition_calendareventto_observer::role_assigned',
+        ],
 ];

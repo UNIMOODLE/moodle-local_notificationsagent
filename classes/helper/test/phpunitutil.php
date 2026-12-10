@@ -94,4 +94,21 @@ class phpunitutil {
         $data['timecreated'] = $time;
         $property->setValue($event, $data);
     }
+
+    /**
+     * Values from the current test's data provider, when PHPUnit exposes them in setUp().
+     *
+     * PHPUnit 10+ may offer TestCase::getProvidedData(); other versions (e.g. Moodle 4.5 / some 5.x
+     * stacks) do not — then pass provider arguments into the test method instead.
+     *
+     * @param object $testcase Test case instance (typically $this from setUp()).
+     * @return array<string, mixed>
+     */
+    public static function get_provided_data(object $testcase): array {
+        if (!method_exists($testcase, 'getProvidedData')) {
+            return [];
+        }
+
+        return $testcase->getProvidedData();
+    }
 }

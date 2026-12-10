@@ -93,6 +93,7 @@ final class calendareventto_observer_test extends \advanced_testcase {
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        notificationsagent::reset_student_role_ids_cache();
         $rule = new rule();
         self::$rule = $rule;
         self::$course = self::getDataGenerator()->create_course(
@@ -197,6 +198,60 @@ final class calendareventto_observer_test extends \advanced_testcase {
      * @throws \dml_exception
      * @covers       \notificationscondition_calendareventto_observer::calendar_event_deleted
      */
+
+    /**
+     * @covers \notificationscondition_calendareventto_observer::role_assigned
+     */
+    public function test_role_assigned_schedules_inside_window(): void {
+        global $DB, $USER;
+
+        $offset = DAYSECS;
+        $inwindow = self::COURSE_DATESTART - $offset + HOURSECS;
+        $this->mock_clock_with_frozen($inwindow);
+
+        $this->setAdminUser();
+        $dataform = new \stdClass();
+        $dataform->title = 'Calendar event to late enrolment';
+        $dataform->type = rule::RULE_TYPE;
+        $dataform->courseid = self::$course->id;
+        $dataform->timesfired = 1;
+        $dataform->runtime_group = ['runtime_days' => 5, 'runtime_hours' => 0, 'runtime_minutes' => 0];
+        $USER->id = get_admin()->id;
+        $ruleid = self::$rule->create($dataform);
+        self::$rule->set_id($ruleid);
+
+        $conditionid = $DB->insert_record('notificationsagent_condition', (object) [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'type' => 'condition',
+            'pluginname' => calendareventto::NAME,
+            'parameters' => '{"time":"' . $offset . '", "cmid":"' . self::$calendarevent->id . '"}',
+            'cmid' => self::$calendarevent->id,
+        ]);
+        self::$rule::create_instance($ruleid);
+        notificationsagent::invalidate_conditions_cache();
+
+        $now = notificationsagent::now();
+        $DB->insert_record('notificationsagent_launched', (object) [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'userid' => notificationsagent::GENERIC_USERID,
+            'timesfired' => 1,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+
+        $lateuser = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($lateuser->id, self::$course->id);
+
+        $trigger = $DB->get_record('notificationsagent_triggers', [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'conditionid' => $conditionid,
+            'userid' => $lateuser->id,
+        ]);
+        $this->assertNotFalse($trigger);
+    }
 
     public function test_calendar_event_deleted(): void {
         global $DB;

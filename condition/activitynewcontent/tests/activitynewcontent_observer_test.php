@@ -85,6 +85,7 @@ final class activitynewcontent_observer_test extends \advanced_testcase {
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        notificationsagent::reset_student_role_ids_cache();
         $rule = new rule();
         self::$rule = $rule;
 
@@ -169,6 +170,120 @@ final class activitynewcontent_observer_test extends \advanced_testcase {
             $this->assertFalse($cache);
             $this->assertFalse($trigger);
         }
+    }
+
+    /**
+     * @covers \notificationscondition_activitynewcontent_observer::role_assigned
+     */
+    public function test_role_assigned_copies_generic_cache(): void {
+        global $DB, $USER;
+
+        $this->mock_clock_with_frozen(self::COURSE_DATESTART);
+        $this->setAdminUser();
+
+        $dataform = new \stdClass();
+        $dataform->title = 'New content late enrolment';
+        $dataform->type = rule::RULE_TYPE;
+        $dataform->courseid = self::$course->id;
+        $dataform->timesfired = 1;
+        $dataform->runtime_group = ['runtime_days' => 5, 'runtime_hours' => 0, 'runtime_minutes' => 0];
+        $USER->id = get_admin()->id;
+        $ruleid = self::$rule->create($dataform);
+        self::$rule->set_id($ruleid);
+
+        $conditionid = $DB->insert_record('notificationsagent_condition', (object) [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'type' => 'condition',
+            'pluginname' => activitynewcontent::NAME,
+            'parameters' => '{"modname":"quiz"}',
+        ]);
+        self::$rule::create_instance($ruleid);
+        notificationsagent::invalidate_conditions_cache();
+
+        $now = notificationsagent::now();
+        $DB->insert_record('notificationsagent_launched', (object) [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'userid' => notificationsagent::GENERIC_USERID,
+            'timesfired' => 1,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+        $DB->insert_record('notificationsagent_cache', (object) [
+            'conditionid' => $conditionid,
+            'pluginname' => activitynewcontent::NAME,
+            'courseid' => self::$course->id,
+            'userid' => notificationsagent::GENERIC_USERID,
+            'startdate' => $now,
+        ]);
+
+        $lateuser = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($lateuser->id, self::$course->id);
+
+        $trigger = $DB->get_record('notificationsagent_triggers', [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'conditionid' => $conditionid,
+            'userid' => $lateuser->id,
+        ]);
+        $usercache = $DB->get_record('notificationsagent_cache', [
+            'conditionid' => $conditionid,
+            'userid' => $lateuser->id,
+        ]);
+        $this->assertNotFalse($trigger);
+        $this->assertNotFalse($usercache);
+    }
+
+    /**
+     * @covers \notificationscondition_activitynewcontent_observer::role_assigned
+     */
+    public function test_role_assigned_skips_without_generic_cache(): void {
+        global $DB, $USER;
+
+        $this->mock_clock_with_frozen(self::COURSE_DATESTART);
+        $this->setAdminUser();
+
+        $dataform = new \stdClass();
+        $dataform->title = 'New content no cache';
+        $dataform->type = rule::RULE_TYPE;
+        $dataform->courseid = self::$course->id;
+        $dataform->timesfired = 1;
+        $dataform->runtime_group = ['runtime_days' => 5, 'runtime_hours' => 0, 'runtime_minutes' => 0];
+        $USER->id = get_admin()->id;
+        $ruleid = self::$rule->create($dataform);
+        self::$rule->set_id($ruleid);
+
+        $conditionid = $DB->insert_record('notificationsagent_condition', (object) [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'type' => 'condition',
+            'pluginname' => activitynewcontent::NAME,
+            'parameters' => '{"modname":"quiz"}',
+        ]);
+        self::$rule::create_instance($ruleid);
+        notificationsagent::invalidate_conditions_cache();
+
+        $now = notificationsagent::now();
+        $DB->insert_record('notificationsagent_launched', (object) [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'userid' => notificationsagent::GENERIC_USERID,
+            'timesfired' => 1,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+
+        $lateuser = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($lateuser->id, self::$course->id);
+
+        $trigger = $DB->get_record('notificationsagent_triggers', [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'conditionid' => $conditionid,
+            'userid' => $lateuser->id,
+        ]);
+        $this->assertFalse($trigger);
     }
 
     /**

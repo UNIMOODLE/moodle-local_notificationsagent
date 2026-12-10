@@ -40,6 +40,6 @@
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 defined('MOODLE_INTERNAL') || die();
-$plugin->version = 2025043000;
+$plugin->version = 2025113000;
 $plugin->requires = 2020061500;
 $plugin->component = 'notificationscondition_ondates';

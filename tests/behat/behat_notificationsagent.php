@@ -66,17 +66,53 @@ class behat_notificationsagent extends behat_base {
     }
 
     /**
-     * Click on the 'More' link if it exists, otherwise click on 'My assistant'.
+     * Open My assistant from the course secondary navigation.
+     *
+     * The link stays in the bar when it fits. Otherwise it is inside the More
+     * dropdown, which is closed until opened.
+     *
+     * Moodle 4.5 renders nav.moremenu and marks it .observed when the overflow split is done.
+     * Moodle 5.x replaces that markup with the React tab bar and marks it .secondarynav-measured.
+     * The More toggle is li.dropdownmoremenu > a.dropdown-toggle on both.
      *
      * @When /^I click on "More" if it exists otherwise "My assistant"$/
      */
     public function i_click_on_more_if_exists_otherwise_my_assistant() {
-        $morebutton = $this->getSession()->getPage()->find('css', '.secondary-navigation .moremenu .more-nav .dropdownmoremenu');
+        $page = $this->getSession()->getPage();
 
-        if ($morebutton !== null && $morebutton->isVisible()) {
-            $morebutton->click();
+        $container = $this->spin(function() use ($page) {
+            $ready = $page->find('css', '.secondary-navigation .moremenu.observed');
+            if ($ready === null) {
+                $ready = $page->find('css', '.secondary-navigation .secondarynav-measured');
+            }
+            if ($ready === null) {
+                throw new \Exception('Secondary navigation is not ready');
+            }
+            return $page->find('css', '.secondary-navigation');
+        });
+
+        $linkxpath = ".//a[normalize-space(.)='My assistant']";
+        foreach ($container->findAll('xpath', $linkxpath) as $link) {
+            if ($link->isVisible()) {
+                $link->click();
+                return;
+            }
         }
 
-        $this->getSession()->getPage()->findLink('My assistant')->click();
+        $more = $container->find('css', 'li.dropdownmoremenu > a.dropdown-toggle');
+        if ($more === null || !$more->isVisible()) {
+            throw new \Exception('"My assistant" is not visible and the More menu is not available');
+        }
+        $more->click();
+
+        $this->spin(function() use ($container, $linkxpath) {
+            foreach ($container->findAll('xpath', $linkxpath) as $link) {
+                if ($link->isVisible()) {
+                    $link->click();
+                    return true;
+                }
+            }
+            throw new \Exception('"My assistant" inside More is not visible yet');
+        });
     }
 }

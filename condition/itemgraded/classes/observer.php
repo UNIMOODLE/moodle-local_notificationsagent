@@ -59,7 +59,12 @@ class notificationscondition_itemgraded_observer {
         }
 
         $gradeitem = \grade_item::fetch(['id' => $event->other['itemid'], 'courseid' => $courseid]);
-        if ($gradeitem->itemtype === 'course' || !isset($gradeitem->itemmodule) || !isset($gradeitem->iteminstance)) {
+        if (
+            !$gradeitem
+            || $gradeitem->itemtype !== 'mod'
+            || empty($gradeitem->itemmodule)
+            || empty($gradeitem->iteminstance)
+        ) {
             return;
         }
         $cm = get_coursemodule_from_instance(
@@ -67,6 +72,9 @@ class notificationscondition_itemgraded_observer {
             $gradeitem->iteminstance,
             $courseid
         );
+        if (!$cm) {
+            return;
+        }
 
         $conditions = notificationsagent::get_conditions_by_cm($pluginname, $courseid, $cm->id);
         notificationsagent::bulk_delete_conditions_by_userid(

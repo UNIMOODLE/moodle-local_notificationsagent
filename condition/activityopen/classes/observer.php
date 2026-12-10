@@ -67,4 +67,100 @@ class notificationscondition_activityopen_observer {
             notificationsagent::generate_cache_triggers($subplugin, $context);
         }
     }
+
+    /**
+     * Schedule an activityopen trigger for a student assigned after the generic wave.
+     *
+     * @param \core\event\role_assigned $event Role assignment in a course
+     * @return void
+     */
+    public static function role_assigned(\core\event\role_assigned $event): void {
+        $pluginname = activityopen::NAME;
+        if (!local_notificationsagent\plugininfo\notificationscondition::is_plugin_enabled($pluginname)) {
+            return;
+        }
+        if ($event->contextlevel != CONTEXT_COURSE || !notificationsagent::is_student_role((int) $event->objectid)) {
+            return;
+        }
+        $userid = (int) $event->relateduserid;
+        $courseid = (int) $event->courseid;
+        if ($userid <= 0 || $courseid <= SITEID) {
+            return;
+        }
+
+        $conditions = notificationsagent::get_conditions_by_course($pluginname, $courseid);
+        foreach ($conditions as $condition) {
+            $subplugin = new activityopen($condition->ruleid, $condition->id);
+            if ($subplugin->get_iscomplementary()) {
+                continue;
+            }
+            $context = new evaluationcontext();
+            $context->set_params($subplugin->get_parameters());
+            $context->set_complementary($subplugin->get_iscomplementary());
+            $context->set_timeaccess(notificationsagent::now());
+            $context->set_courseid($courseid);
+            $context->set_userid($userid);
+
+            $coursecontext = \context_course::instance($courseid);
+            $createdby = (int) $subplugin->rule->createdby;
+            if (
+                $userid !== $createdby
+                && !has_capability('local/notificationsagent:managecourserule', $coursecontext, $createdby)
+            ) {
+                continue;
+            }
+
+            $isgeneric = $subplugin->is_generic() && rule::is_rule_generic($subplugin->rule->id);
+            if ($isgeneric) {
+                self::schedule_late_user($subplugin, $context);
+                continue;
+            }
+
+            notificationsagent::generate_cache_triggers($subplugin, $context);
+        }
+    }
+
+    /**
+     * Insert one trigger when the generic notification has already gone out.
+     *
+     * @param activityopen $subplugin Condition instance
+     * @param evaluationcontext $context Context with the enrolled user
+     * @return void
+     */
+    private static function schedule_late_user(activityopen $subplugin, evaluationcontext $context): void {
+        global $DB;
+
+        $userid = $context->get_userid();
+        $courseid = $context->get_courseid();
+        $rule = $subplugin->rule;
+        $fired = $DB->record_exists('notificationsagent_launched', [
+            'ruleid' => $rule->id,
+            'courseid' => $courseid,
+            'userid' => notificationsagent::GENERIC_USERID,
+        ]);
+        if (!$fired) {
+            return;
+        }
+
+        $limit = rule::get_limit_reached_by_users($courseid, $rule->id, $rule->timesfired, [$userid]);
+        if (!empty($limit[$userid]) || notificationsagent::is_ruleoff($rule->id, $userid, $courseid)) {
+            return;
+        }
+
+        $startdate = $subplugin->estimate_next_time($context);
+        if ($startdate === null || $startdate === false) {
+            return;
+        }
+
+        $params = [$userid, $courseid, $subplugin->get_id()];
+        $delete = ["(userid = ? AND courseid = ? AND conditionid = ?)"];
+        $row = [
+            'userid' => $userid,
+            'courseid' => $courseid,
+            'startdate' => $startdate,
+            'conditionid' => $subplugin->get_id(),
+            'ruleid' => $rule->id,
+        ];
+        notificationsagent::set_time_trigger($delete, [$row], $params);
+    }
 }

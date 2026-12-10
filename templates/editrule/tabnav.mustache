@@ -12,7 +12,7 @@
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
     Project implemented by the \"Recovery, Transformation and Resilience Plan.
     Funded by the European Union - Next GenerationEU\".
 
@@ -54,9 +54,11 @@
     }
 }}
 <nav>
-    <div class="nav nav-tabs mb-3" id="nav-tab" role="tablist">
+    <ul class="nav nav-tabs mb-3" id="nav-tab" role="tablist">
         {{#tabs}}
-            <a class="nav-item nav-link{{#active}} active{{/active}}" id="nav-{{name}}-tab" data-toggle="tab" href="#nav-{{name}}" role="tab" aria-controls="nav-{{name}}" aria-selected="false">{{{label}}}</a>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link{{#active}} active{{/active}}" id="nav-{{name}}-tab" data-toggle="tab" data-bs-toggle="tab" href="#nav-{{name}}" role="tab" aria-controls="nav-{{name}}" aria-selected="{{#active}}true{{/active}}{{^active}}false{{/active}}">{{{label}}}</a>
+            </li>
         {{/tabs}}
-    </div>
+    </ul>
 </nav>

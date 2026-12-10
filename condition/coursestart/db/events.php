@@ -32,10 +32,14 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-// Events related to creating and updating a course.
-// Used for updating temporary triggers in case of configuration changes in a course.
+// course_updated refreshes triggers when the course start date changes.
+// role_assigned schedules the student who arrives after that date has already passed.
 defined('MOODLE_INTERNAL') || die();
 $observers[] = [
         'eventname' => '\core\event\course_updated',
         'callback' => 'notificationscondition_coursestart_observer::course_updated',
+];
+$observers[] = [
+        'eventname' => '\core\event\role_assigned',
+        'callback' => 'notificationscondition_coursestart_observer::role_assigned',
 ];

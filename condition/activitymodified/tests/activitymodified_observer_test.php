@@ -37,6 +37,7 @@ namespace notificationscondition_activitymodified;
 use local_notificationsagent\helper\test\phpunitutil;
 use local_notificationsagent\rule;
 use local_notificationsagent\notificationsagent;
+use notificationscondition_activitymodified\activitymodified;
 
 /**
  * Class for testing the observer of the activitymodified condition.
@@ -75,6 +76,7 @@ final class activitymodified_observer_test extends \advanced_testcase {
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        notificationsagent::reset_student_role_ids_cache();
         $rule = new rule();
         self::$rule = $rule;
         self::$course = self::getDataGenerator()->create_course(
@@ -190,6 +192,65 @@ final class activitymodified_observer_test extends \advanced_testcase {
 
         if (!is_null($fileuploadtime)) {
         }
+    }
+
+    /**
+     * @covers \notificationscondition_activitymodified_observer::role_assigned
+     */
+    public function test_role_assigned_copies_generic_cache(): void {
+        global $DB, $USER;
+
+        $this->mock_clock_with_frozen(self::COURSE_DATESTART);
+        $this->setAdminUser();
+
+        $dataform = new \stdClass();
+        $dataform->title = 'Modified content late enrolment';
+        $dataform->type = rule::RULE_TYPE;
+        $dataform->courseid = self::$course->id;
+        $dataform->timesfired = 1;
+        $dataform->runtime_group = ['runtime_days' => 5, 'runtime_hours' => 0, 'runtime_minutes' => 0];
+        $USER->id = get_admin()->id;
+        $ruleid = self::$rule->create($dataform);
+        self::$rule->set_id($ruleid);
+
+        $conditionid = $DB->insert_record('notificationsagent_condition', (object) [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'type' => 'condition',
+            'pluginname' => activitymodified::NAME,
+            'parameters' => '{"cmid":' . self::$activity->cmid . '}',
+            'cmid' => self::$activity->cmid,
+        ]);
+        self::$rule::create_instance($ruleid);
+        notificationsagent::invalidate_conditions_cache();
+
+        $now = notificationsagent::now();
+        $DB->insert_record('notificationsagent_launched', (object) [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'userid' => notificationsagent::GENERIC_USERID,
+            'timesfired' => 1,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+        $DB->insert_record('notificationsagent_cache', (object) [
+            'conditionid' => $conditionid,
+            'pluginname' => activitymodified::NAME,
+            'courseid' => self::$course->id,
+            'userid' => notificationsagent::GENERIC_USERID,
+            'startdate' => $now,
+        ]);
+
+        $lateuser = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($lateuser->id, self::$course->id);
+
+        $trigger = $DB->get_record('notificationsagent_triggers', [
+            'ruleid' => $ruleid,
+            'courseid' => self::$course->id,
+            'conditionid' => $conditionid,
+            'userid' => $lateuser->id,
+        ]);
+        $this->assertNotFalse($trigger);
     }
 
     /**

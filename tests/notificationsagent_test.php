@@ -102,6 +102,7 @@ final class notificationsagent_test extends \advanced_testcase {
         parent::setUp();
         $this->resetAfterTest();
         $this->reset_course_visible_for_rules_cache();
+        notificationsagent::reset_student_role_ids_cache();
         $rule = new rule();
         $rule->set_name("Rule Test");
         $rule->set_id(246000);
@@ -289,7 +290,15 @@ final class notificationsagent_test extends \advanced_testcase {
                 "{$fieldopen}" => $timeopen,
         ];
 
-        !empty($fieldclose) ? $options[$fieldclose] = $timeclose : '';
+        if (!empty($fieldclose)) {
+            $options[$fieldclose] = $timeclose;
+        }
+       // mod_chat is no longer supported in Moodle 5.0
+        $moddir = \core_component::get_component_directory('mod_' . $modname);
+        $generatorlib = $moddir ? $moddir . '/tests/generator/lib.php' : '';
+        if (!$moddir || !file_exists($generatorlib)) {
+            $this->markTestSkipped('mod_' . $modname . ' has no PHPUnit generator in this Moodle version');
+        }
 
         $cmtest = self::getDataGenerator()->create_module(
             "{$modname}",
@@ -355,6 +364,29 @@ final class notificationsagent_test extends \advanced_testcase {
 
         $this->assertCount(1, notificationsagent::get_usersbycourse($context));
         $this->assertEquals(self::$user->id, notificationsagent::get_usersbycourse($context)[self::$user->id]->id);
+    }
+
+    /**
+     * A course can mix the default student role with another role of the same archetype.
+     *
+     * @covers \local_notificationsagent\notificationsagent::get_usersbycourse
+     * @covers \local_notificationsagent\notificationsagent::get_student_role_ids
+     */
+    public function test_get_usersbycourse_includes_every_student_archetype(): void {
+        $roleid = self::getDataGenerator()->create_role([
+            'shortname' => 'studentcopy',
+            'archetype' => 'student',
+        ]);
+        $this->assertNotEquals(5, $roleid);
+        $extra = self::getDataGenerator()->create_user();
+        self::getDataGenerator()->enrol_user($extra->id, self::$course->id, $roleid);
+        notificationsagent::reset_student_role_ids_cache();
+
+        $context = \context_course::instance(self::$course->id);
+        $users = notificationsagent::get_usersbycourse($context);
+
+        $this->assertArrayHasKey(self::$user->id, $users);
+        $this->assertArrayHasKey($extra->id, $users);
     }
 
     /**

@@ -107,9 +107,10 @@ final class addusergroup_test extends \advanced_testcase {
         parent::setUp();
 
         $creategroup = true;
-        $arguments = $this->getProvidedData();
-        foreach ($arguments as $key => $value) {
-            $$key = $value;
+        foreach (phpunitutil::get_provided_data($this) as $key => $value) {
+            if ($key === 'creategroup') {
+                $creategroup = $value;
+            }
         }
 
         $this->resetAfterTest(true);
@@ -238,8 +239,9 @@ final class addusergroup_test extends \advanced_testcase {
      * @covers       \notificationsaction_addusergroup\addusergroup::get_ui
      *
      * @dataProvider dataprovidergetui
+     * @param bool $creategroup Whether a course group exists (see dataprovidergetui).
      */
-    public function test_getui(): void {
+    public function test_getui(bool $creategroup = true): void {
         $courseid = self::$coursetest->id;
         $typeaction = "add";
         $customdata = [
@@ -266,8 +268,8 @@ final class addusergroup_test extends \advanced_testcase {
      * Data provider for get ui.
      */
     public static function dataprovidergetui(): Generator {
-        yield ['creategroup' => false];
-        yield ['creategroup' => true];
+        yield 'without course group' => ['creategroup' => false];
+        yield 'with course group' => ['creategroup' => true];
     }
 
     /**

@@ -35,10 +35,11 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['conditiontext'] = 'El usuario ha obtenido la calificación [OOOP] [GGGG] en la actividad [AAAA].';
-$string['editrule_condition_activity'] = 'Actividad {$a->typeelement}:';
+$string['conditiontext'] = 'El usuario ha obtenido la calificación [OOOP] [GGGG] en el elemento de calificación [AAAA].';
+$string['editrule_condition_activity'] = 'Elemento de calificación {$a->typeelement}:';
 $string['editrule_condition_grade'] = 'Calificación {$a->typeelement}:';
 $string['modname'] = 'itemgraded';
+$string['validation_gradeitem'] = 'El elemento de calificación seleccionado no está disponible en este curso.';
 $string['pluginname'] = 'Condición relacionada con la obtención de una puntuación en un elemento de calificación.';
 $string['privacy:metadata'] = 'El plugin de itemgraded no almacena ningún dato personal.';
 $string['subtype'] = 'itemgraded';

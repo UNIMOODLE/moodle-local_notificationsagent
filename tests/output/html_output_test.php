@@ -197,6 +197,64 @@ final class html_output_test extends \advanced_testcase {
     }
 
     /**
+     * Load an HTML fragment into a DOM wrapper used by the normaliser.
+     *
+     * @param string $html
+     * @return \DOMElement
+     */
+    private function load_html_fragment(string $html): \DOMElement {
+        $doc = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $doc->loadHTML(
+            '<?xml encoding="UTF-8"><div id="normalise-root">' . $html . '</div>',
+            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+        );
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        return (new \DOMXPath($doc))->query('//div[@id="normalise-root"]')->item(0);
+    }
+
+    /**
+     * Remove the core help block from editrule HTML (Bootstrap 4/5 markup differs).
+     *
+     * @param string $html
+     * @return string
+     */
+    private function strip_evaluaterule_help(string $html): string {
+        $root = $this->load_html_fragment($html);
+        $xpath = new \DOMXPath($root->ownerDocument);
+        $nodes = $xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " evaluaterule-help ")]');
+        foreach ($nodes as $node) {
+            $node->parentNode->removeChild($node);
+        }
+        return $this->serialise_children($root);
+    }
+
+    /**
+     * Assert that the evaluate-rule help from core is present without fixing popover attributes.
+     *
+     * @param string $html
+     */
+    private function assert_editrule_evaluation_help_present(string $html): void {
+        $root = $this->load_html_fragment($html);
+        $xpath = new \DOMXPath($root->ownerDocument);
+        $helpblocks = $xpath->query(
+            '//div[contains(concat(" ", normalize-space(@class), " "), " evaluaterule-help ")]'
+        );
+        $this->assertSame(1, $helpblocks->length, 'evaluaterule-help block');
+
+        $link = $xpath->query('.//a[@role="button"]', $helpblocks->item(0))->item(0);
+        $this->assertInstanceOf(\DOMElement::class, $link);
+        $toggle = $link->getAttribute('data-bs-toggle') ?: $link->getAttribute('data-toggle');
+        $this->assertSame('popover', $toggle);
+
+        $icon = $xpath->query('.//i[contains(concat(" ", normalize-space(@class), " "), " fa-circle-question ")]', $helpblocks->item(0))
+            ->item(0);
+        $this->assertInstanceOf(\DOMElement::class, $icon);
+    }
+
+    /**
      * Category items keep the legacy DOM.
      *
      * @covers \local_notificationsagent\helper\helper::build_output_categories
@@ -251,7 +309,9 @@ final class html_output_test extends \advanced_testcase {
     }
 
     /**
-     * The HTML of the rule edition form keeps the legacy DOM.
+     * Plugin-owned HTML of the rule edition form keeps the expected DOM (tabs and panes).
+     *
+     * Core help_icon markup is checked separately so the test passes on Moodle 4.5 and 5.x.
      *
      * @covers \local_notificationsagent\form\editrule_form::definition_after_data
      */
@@ -269,7 +329,9 @@ final class html_output_test extends \advanced_testcase {
         $form->definition_after_data();
         $mform = phpunitutil::get_property($form, '_form');
 
-        $this->assert_same_dom('editrule_form.html', self::collect_html_elements($mform));
+        $html = self::collect_html_elements($mform);
+        $this->assert_same_dom('editrule_form_tabs.html', $this->strip_evaluaterule_help($html));
+        $this->assert_editrule_evaluation_help_present($html);
     }
 
     /**

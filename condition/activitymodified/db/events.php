@@ -38,3 +38,7 @@ $observers[] = [
         'eventname' => '\core\event\course_module_updated',
         'callback' => 'notificationscondition_activitymodified_observer::course_module_updated',
 ];
+$observers[] = [
+        'eventname' => '\core\event\role_assigned',
+        'callback' => 'notificationscondition_activitymodified_observer::role_assigned',
+];

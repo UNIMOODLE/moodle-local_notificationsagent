@@ -114,6 +114,7 @@ final class bootstrapnotifications_test extends \advanced_testcase {
         );
         self::$coursecontext = \context_course::instance(self::$coursetest->id);
         self::$user = self::getDataGenerator()->create_user();
+        self::getDataGenerator()->enrol_user(self::$user->id, self::$coursetest->id);
         self::$context = new evaluationcontext();
         self::$context->set_userid(self::$user->id);
         self::$context->set_courseid(self::$coursetest->id);
@@ -131,7 +132,7 @@ final class bootstrapnotifications_test extends \advanced_testcase {
      *
      * @dataProvider dataprovider
      */
-    public function test_execute_action($param): void {
+    public function test_execute_action(string $param): void {
         global $USER;
         self::$context->set_params($param);
         self::$context->set_rule(self::$rule);
@@ -146,12 +147,15 @@ final class bootstrapnotifications_test extends \advanced_testcase {
             ['userid' => self::$context->get_userid(), 'courseid' => self::$context->get_courseid()]
         );
 
+        $this->assertNotEmpty($messages);
+        $stored = reset($messages);
+
         $params = self::$context->get_params();
         $test = json_decode($params, false);
 
-        $this->assertStringContainsString($test->message, $messages[0]->get('message'));
-        $this->assertEquals(self::$context->get_userid(), $messages[0]->get('userid'));
-        $this->assertEquals(self::$context->get_courseid(), $messages[0]->get('courseid'));
+        $this->assertStringContainsString($test->message, $stored->get('message'));
+        $this->assertEquals(self::$context->get_userid(), $stored->get('userid'));
+        $this->assertEquals(self::$context->get_courseid(), $stored->get('courseid'));
     }
 
     /**
@@ -159,8 +163,8 @@ final class bootstrapnotifications_test extends \advanced_testcase {
      */
     public static function dataprovider(): array {
         return [
-                ['{"message":"TEST"}'],
-                ['{"message":"Message content"}'],
+                'short message' => ['{"message":"TEST"}'],
+                'longer message' => ['{"message":"Message content"}'],
         ];
     }
 
